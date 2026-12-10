@@ -5,7 +5,7 @@
   "description": "Trivia Battle MVP rebuilt with Next.js, React, TypeScript, Tailwind, Vercel KV, and Google Sheets.",
   "license": "UNLICENSED",
   "engines": {
-    "node": "20.x"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "next dev --turbopack",
