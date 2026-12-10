@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Oxanium, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import { PreviewTheme } from "./PreviewTheme";
 
 const displayFont = Oxanium({
   subsets: ["latin"],
@@ -24,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html className={`${displayFont.variable} ${bodyFont.variable}`} lang="es">
-      <body>{children}</body>
+      <body><PreviewTheme />{children}</body>
     </html>
   );
 }

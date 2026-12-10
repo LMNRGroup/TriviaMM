@@ -1,4 +1,5 @@
 "use client";
+import { LiveTitleText } from "@/app/PreviewTitle";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -572,7 +573,7 @@ export function HostRoomClient() {
                   points={room.scores.player1}
                 />
                 <div className="px-2 text-center">
-                  <h1 className="font-display text-5xl font-black uppercase tracking-[0.12em] xl:text-6xl">RETO JUSTAS</h1>
+                  <h1 className="font-display text-5xl font-black uppercase tracking-[0.12em] xl:text-6xl"><LiveTitleText /></h1>
                 </div>
                 <BroadcastTopPlayerPanel
                   side="right"
@@ -630,7 +631,7 @@ export function HostRoomClient() {
                   points={room.scores.player1}
                 />
                 <div className="px-2 text-center">
-                  <h1 className="font-display text-5xl font-black uppercase tracking-[0.12em] xl:text-6xl">RETO JUSTAS</h1>
+                  <h1 className="font-display text-5xl font-black uppercase tracking-[0.12em] xl:text-6xl"><LiveTitleText /></h1>
                 </div>
                 <BroadcastTopPlayerPanel
                   side="right"
@@ -720,7 +721,7 @@ export function HostRoomClient() {
             <div className="max-w-5xl">
               <p className="font-display text-sm uppercase tracking-[0.45em] text-[color:var(--accent)]">Pantalla principal</p>
               <h1 className="font-display mt-3 text-5xl font-black uppercase tracking-[0.12em] xl:text-7xl">
-                RETO JUSTAS
+                <LiveTitleText />
               </h1>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <p className="rounded-full border border-white/12 bg-white/7 px-4 py-2 font-display text-xs font-black uppercase tracking-[0.22em] text-[color:var(--accent-cool)]">

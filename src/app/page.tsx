@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { HostStage } from "@/components/host/HostStage";
+import { PreviewTitle } from "./PreviewTitle";
 import { HostRoomClient } from "@/components/host/HostRoomClient";
 import { decideRoomAcceptance } from "@/lib/game/public-room-guard";
 import type { PublicRoomState } from "@/lib/types/game";
@@ -164,10 +165,7 @@ export default function HomePage() {
                   <p className="font-display text-[2rem] uppercase tracking-[0.48em] text-[color:var(--accent)]">
                     Sala de Espera
                   </p>
-                  <h1 className="display-title font-display text-[8.5rem] font-black uppercase leading-[0.9] tracking-[0.08em] text-[color:var(--foreground)]">
-                    <span className="display-title-line">RETO</span>
-                    <span className="display-title-line display-title-brand block">JUSTAS</span>
-                  </h1>
+                  <PreviewTitle />
                   <p className="max-w-[700px] text-[2.2rem] leading-[1.35] text-[color:var(--muted)]">
                     Escanea el código desde tu teléfono para comenzar el juego.
                   </p>
