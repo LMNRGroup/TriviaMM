@@ -16,9 +16,11 @@ type LeaderboardSheetRow = [
   averageResponseMs: string,
   rank: string,
   updatedAt: string,
+  bankId: string,
 ];
 
 export interface LeaderboardUpsertInput {
+  bankId?: string;
   playerId: string;
   playerName: string;
   country: string;
@@ -35,18 +37,6 @@ function rankEntries(entries: LeaderboardEntry[]) {
         return right.lifetimePoints - left.lifetimePoints;
       }
 
-      if (right.wins !== left.wins) {
-        return right.wins - left.wins;
-      }
-
-      if (right.soloBestScore !== left.soloBestScore) {
-        return right.soloBestScore - left.soloBestScore;
-      }
-
-      if (right.battleBestScore !== left.battleBestScore) {
-        return right.battleBestScore - left.battleBestScore;
-      }
-
       if (left.averageResponseMs !== null && right.averageResponseMs !== null && left.averageResponseMs !== right.averageResponseMs) {
         return left.averageResponseMs - right.averageResponseMs;
       }
@@ -58,6 +48,10 @@ function rankEntries(entries: LeaderboardEntry[]) {
       if (left.averageResponseMs === null && right.averageResponseMs !== null) {
         return 1;
       }
+
+      if (right.wins !== left.wins) return right.wins - left.wins;
+      if (right.soloBestScore !== left.soloBestScore) return right.soloBestScore - left.soloBestScore;
+      if (right.battleBestScore !== left.battleBestScore) return right.battleBestScore - left.battleBestScore;
 
       return left.playerName.localeCompare(right.playerName);
     })
@@ -73,6 +67,7 @@ function parseLeaderboardRow(row: string[]): LeaderboardEntry | null {
   }
 
   return {
+    bankId: row[12] || "justas",
     leaderboardEntryId: row[0] ?? row[1],
     playerId: row[1],
     playerName: row[2],
@@ -102,6 +97,7 @@ function toLeaderboardRow(entry: LeaderboardEntry): LeaderboardSheetRow {
     entry.averageResponseMs === null ? "" : String(entry.averageResponseMs),
     String(entry.rank),
     entry.updatedAt,
+    entry.bankId || "justas",
   ];
 }
 
@@ -112,7 +108,7 @@ async function readLeaderboardRows() {
 
   const sheets = getSheetsClient();
   await ensureSheetHeaders("leaderboard");
-  const range = await getSheetRange("leaderboard", "A:L");
+  const range = await getSheetRange("leaderboard", "A:M");
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: getSpreadsheetId("leaderboard"),
     range,
@@ -130,6 +126,7 @@ function buildUpdatedEntry(
   timestamp: string,
 ): LeaderboardEntry {
   return {
+    bankId: input.bankId || "justas",
     leaderboardEntryId: existing?.leaderboardEntryId ?? input.playerId,
     playerId: input.playerId,
     playerName: input.playerName,
@@ -145,15 +142,12 @@ function buildUpdatedEntry(
         ? Math.max(existing?.battleBestScore ?? 0, input.matchScore)
         : existing?.battleBestScore ?? 0,
     lifetimePoints: Math.max(Math.min(existing?.lifetimePoints ?? 0, 10), input.matchScore),
-    averageResponseMs:
-      input.averageResponseMs === null
-        ? existing?.averageResponseMs ?? null
-        : existing?.averageResponseMs === null || existing?.averageResponseMs === undefined
-          ? input.averageResponseMs
-          : Math.round(
-              ((existing.averageResponseMs * (existing.matchesPlayed ?? 0)) + input.averageResponseMs) /
-                ((existing.matchesPlayed ?? 0) + 1),
-            ),
+    // Keep the time belonging to the best score, not an average of unrelated games.
+    averageResponseMs: !existing || input.matchScore > existing.lifetimePoints
+      ? input.averageResponseMs
+      : input.matchScore === existing.lifetimePoints && input.averageResponseMs !== null
+        ? existing.averageResponseMs === null ? input.averageResponseMs : Math.min(existing.averageResponseMs, input.averageResponseMs)
+        : existing.averageResponseMs,
     rank: existing?.rank ?? 0,
     updatedAt: timestamp,
   };
@@ -167,21 +161,21 @@ function dedupeUpsertInputs(inputs: LeaderboardUpsertInput[]) {
   return [...byPlayerId.values()];
 }
 
-export async function listLeaderboard(limit = 10) {
+export async function listLeaderboard(limit = 10, bankId = "justas") {
   const entries = await readLeaderboardRows();
-  return rankEntries(entries).slice(0, limit);
+  return rankEntries(entries.filter(entry => (entry.bankId || "justas") === bankId)).slice(0, limit);
 }
 
-export async function getPlayerLeaderboardRank(playerId: string) {
+export async function getPlayerLeaderboardRank(playerId: string, bankId = "justas") {
   const entries = await readLeaderboardRows();
-  const ranked = rankEntries(entries);
+  const ranked = rankEntries(entries.filter(entry => (entry.bankId || "justas") === bankId));
   return ranked.find((entry) => entry.playerId === playerId) ?? null;
 }
 
-export async function getLeaderboardSnapshot(input: { limit?: number; playerIds?: string[] } = {}) {
+export async function getLeaderboardSnapshot(input: { limit?: number; playerIds?: string[]; bankId?: string } = {}) {
   const limit = input.limit ?? 10;
   const playerIds = input.playerIds ?? [];
-  const ranked = rankEntries(await readLeaderboardRows());
+  const ranked = rankEntries((await readLeaderboardRows()).filter(entry => (entry.bankId || "justas") === (input.bankId || "justas")));
 
   const ranksByPlayerId = new Map<string, number>();
   for (const playerId of playerIds) {
@@ -209,7 +203,7 @@ export async function upsertLeaderboardEntries(inputs: LeaderboardUpsertInput[])
 
   const sheets = getSheetsClient();
   await ensureSheetHeaders("leaderboard");
-  const range = await getSheetRange("leaderboard", "A:L");
+  const range = await getSheetRange("leaderboard", "A:M");
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: getSpreadsheetId("leaderboard"),
     range,
@@ -224,7 +218,7 @@ export async function upsertLeaderboardEntries(inputs: LeaderboardUpsertInput[])
     if (!parsed) {
       continue;
     }
-    byPlayerId.set(parsed.playerId, {
+    byPlayerId.set(`${parsed.bankId || "justas"}:${parsed.playerId}`, {
       entry: parsed,
       rowIndex: index,
     });
@@ -232,13 +226,13 @@ export async function upsertLeaderboardEntries(inputs: LeaderboardUpsertInput[])
 
   const timestamp = new Date().toISOString();
   for (const input of dedupedInputs) {
-    const existing = byPlayerId.get(input.playerId) ?? null;
+    const existing = byPlayerId.get(`${input.bankId || "justas"}:${input.playerId}`) ?? null;
     const updated = buildUpdatedEntry(existing?.entry ?? null, input, timestamp);
     const targetRow = toLeaderboardRow(updated);
 
     if (existing) {
       const absoluteRow = existing.rowIndex + 2;
-      const updateRange = await getSheetRange("leaderboard", `A${absoluteRow}:L${absoluteRow}`);
+      const updateRange = await getSheetRange("leaderboard", `A${absoluteRow}:M${absoluteRow}`);
       await sheets.spreadsheets.values.update({
         spreadsheetId: getSpreadsheetId("leaderboard"),
         range: updateRange,
@@ -250,7 +244,7 @@ export async function upsertLeaderboardEntries(inputs: LeaderboardUpsertInput[])
       continue;
     }
 
-    const appendRange = await getSheetRange("leaderboard", "A:L");
+    const appendRange = await getSheetRange("leaderboard", "A:M");
     await sheets.spreadsheets.values.append({
       spreadsheetId: getSpreadsheetId("leaderboard"),
       range: appendRange,

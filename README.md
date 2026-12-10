@@ -22,10 +22,26 @@ For full hosted testing on Vercel, set:
 - `KV_REST_API_URL`
 - `KV_REST_API_TOKEN`
 - `GOOGLE_SHEETS_SPREADSHEET_ID`
-- `GOOGLE_SERVICE_ACCOUNT_EMAIL`
-- `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`
+- `GOOGLE_APPLICATION_CREDENTIALS` (service account JSON), or both
+  `GOOGLE_SERVICE_ACCOUNT_EMAIL` and `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`
 
-The app has local/test fallbacks for missing KV and Sheets config, but real live testing should use the actual Vercel KV and Google Sheets credentials.
+The shared spreadsheet contains the `Players`, `Matches`, `MatchAnswers`,
+`Leaderboard`, and `LeaderboardSnapshots` tabs. Set
+`GOOGLE_SHEETS_QUESTIONS_SPREADSHEET_ID` to use a separate `Questions` sheet;
+this resource-specific ID overrides the shared spreadsheet for questions only.
+Other resource-specific IDs in `.env.example` can override their matching tabs.
+If no override is set, the app keeps using the corresponding tab in the shared
+workbook. Existing player and match data remain in that workbook.
+
+The Photo App backend uses `TRIVIA_APP_URL` and a matching, server-only
+`TRIVIA_ADMIN_API_KEY` to reach the protected question-bank endpoint. Set the
+same key on both services; never expose it to browser code. The question-bank
+registry and bank tabs live in the questions spreadsheet.
+
+The app requires Google Sheets for question data. If Sheets is not configured or
+is unavailable, it does not substitute a built-in question bank. Local KV and
+player fallbacks are intended only for development; hosted testing should use
+the actual KV and Google Sheets credentials.
 
 ## Local Commands
 

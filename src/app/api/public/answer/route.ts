@@ -20,6 +20,8 @@ export async function POST(request: Request) {
     return fail("invalid_answer_payload", 400, parsed.error.issues[0]?.message);
   }
 
+  const receivedAt = new Date().toISOString();
+
   try {
     const result = await withRoomMutationLock(PUBLIC_ROOM_CODE, async () => {
       const room = await getRoomState();
@@ -30,6 +32,9 @@ export async function POST(request: Request) {
 
       if (room.phase !== "question") {
         throw new Error("phase_not_answerable");
+      }
+      if (!room.currentQuestion.endsAt || receivedAt >= room.currentQuestion.endsAt) {
+        throw new Error("answer_expired");
       }
 
       const player = findPlayerById(room, parsed.data.playerId);
@@ -60,7 +65,7 @@ export async function POST(request: Request) {
         player,
         question,
         selectedChoice: parsed.data.selectedChoice,
-        submittedAt: new Date().toISOString(),
+        submittedAt: receivedAt,
       });
 
       const updatedRoom = applyAnswerSubmission(room, player, submission);
@@ -97,6 +102,7 @@ export async function POST(request: Request) {
       if (error.message === "phase_not_answerable") {
         return fail("phase_not_answerable", 409, "Ahora mismo no se estan aceptando respuestas.");
       }
+      if (error.message === "answer_expired") return fail("answer_expired", 409, "El tiempo para responder ha terminado.");
 
       if (error.message === "invalid_player") {
         return fail("invalid_player", 403, "El jugador no es valido para esta partida.");

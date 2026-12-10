@@ -16,11 +16,10 @@ const worksheetTitleCache = new Map<string, string>();
 export function getSpreadsheetId(resource: SheetResourceKey) {
   const config = getSheetsConfig();
 
-  if (config.spreadsheetId) {
-    return config.spreadsheetId;
-  }
-
-  const spreadsheetId = config.spreadsheetIds[resource];
+  // A resource-specific spreadsheet takes precedence over the shared workbook.
+  // This lets question banks live separately without moving registration and
+  // match history out of the existing production workbook.
+  const spreadsheetId = config.spreadsheetIds[resource] || config.spreadsheetId;
 
   if (!spreadsheetId) {
     throw new Error(`Missing spreadsheet ID for resource: ${resource}`);
@@ -68,13 +67,14 @@ export async function getWorksheetTitle(resource: SheetResourceKey) {
   const tabName = SHEETS_TABS[resource];
   const existingSheets = response.data.sheets ?? [];
 
-  if (config.spreadsheetId) {
-    const existing = existingSheets.find((sheet) => sheet.properties?.title === tabName)?.properties?.title;
+  const existing = existingSheets.find((sheet) => sheet.properties?.title === tabName)?.properties?.title;
 
-    if (existing) {
-      worksheetTitleCache.set(cacheKey, existing);
-      return existing;
-    }
+  if (existing) {
+    worksheetTitleCache.set(cacheKey, existing);
+    return existing;
+  }
+
+  if (spreadsheetId === config.spreadsheetId) {
 
     await sheets.spreadsheets.batchUpdate({
       spreadsheetId,

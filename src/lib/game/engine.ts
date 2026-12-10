@@ -74,6 +74,7 @@ function buildQuestionReadState(question: Question, room: RoomState, nowIso: str
 function createMatch(room: RoomState, mode: RoomMode, questions: Question[], nowIso: string): Match {
   return {
     matchId: randomUUID(),
+    bankId: questions[0]?.bankId || "justas",
     roomCode: room.roomCode,
     mode,
     status: "active",
@@ -132,6 +133,7 @@ export function startMatch(room: RoomState, mode: RoomMode, questions: Question[
       phaseStartedAt: nowMs,
       mode,
       currentMatchId: match.matchId,
+      questionBankId: questions[0]?.bankId || "justas",
       matchStartedAt: nowIso,
       countdown: {
         startedAt: nowIso,
@@ -215,7 +217,7 @@ export function createAnswerSubmission({
   const responseTimeMs = room.currentQuestion.answersVisibleAt
     ? Math.max(0, new Date(submittedAt).getTime() - new Date(room.currentQuestion.answersVisibleAt).getTime())
     : null;
-  const isCorrect = selectedChoice === question.correctChoice;
+  const isCorrect = (question.correctChoices ?? [question.correctChoice]).includes(selectedChoice);
 
   const awardedPoints = isCorrect ? 1 : 0;
 
@@ -229,6 +231,7 @@ export function createAnswerSubmission({
     playerSlot: player.slot,
     selectedChoice,
     correctChoice: question.correctChoice,
+    correctChoices: question.correctChoices ?? [question.correctChoice],
     isCorrect,
     responseTimeMs,
     submittedAt,
@@ -258,6 +261,7 @@ function buildTimeoutSubmission({
     playerSlot: player.slot,
     selectedChoice: null,
     correctChoice: question.correctChoice,
+    correctChoices: question.correctChoices ?? [question.correctChoice],
     isCorrect: false,
     responseTimeMs: null,
     submittedAt: null,
@@ -417,6 +421,8 @@ export async function finalizeMatch(room: RoomState, nowIso: string) {
           player2CorrectCount: player2?.correctCount ?? 0,
           player1AverageMs: matchAverageResponseMs(player1),
           player2AverageMs: matchAverageResponseMs(player2),
+          player1TotalMs: player1?.matchResponseTimeCount ? player1.matchResponseTimeSumMs : null,
+          player2TotalMs: player2?.matchResponseTimeCount ? player2.matchResponseTimeSumMs : null,
         });
 
   if (!skipLeaderboard) {
@@ -424,6 +430,7 @@ export async function finalizeMatch(room: RoomState, nowIso: string) {
       player1
         ? {
             playerId: player1.playerId,
+            bankId: room.questionBankId || "justas",
             playerName: player1.name,
             country: playerDisplayCity(player1),
             matchScore: room.scores.player1,
@@ -435,6 +442,7 @@ export async function finalizeMatch(room: RoomState, nowIso: string) {
       player2 && mode === "battle"
         ? {
             playerId: player2.playerId,
+            bankId: room.questionBankId || "justas",
             playerName: player2.name,
             country: playerDisplayCity(player2),
             matchScore: room.scores.player2,
@@ -448,6 +456,7 @@ export async function finalizeMatch(room: RoomState, nowIso: string) {
         value,
       ): value is {
         playerId: string;
+        bankId: string;
         playerName: string;
         country: string;
         matchScore: number;
@@ -462,7 +471,7 @@ export async function finalizeMatch(room: RoomState, nowIso: string) {
 
   const leaderboardSnapshot = await withSoftFailure(
     "read_leaderboard_snapshot",
-    () => getLeaderboardSnapshot({ limit: 10, playerIds: playerIdsForRanking }),
+    () => getLeaderboardSnapshot({ limit: 10, playerIds: playerIdsForRanking, bankId: room.questionBankId || "justas" }),
     {
       top: [],
       ranksByPlayerId: new Map<string, number>(),
@@ -472,6 +481,7 @@ export async function finalizeMatch(room: RoomState, nowIso: string) {
   const player2Rank = player2 ? leaderboardSnapshot.ranksByPlayerId.get(player2.playerId) ?? null : null;
   const match: Match = {
     matchId: room.currentMatchId ?? randomUUID(),
+    bankId: room.questionBankId || "justas",
     roomCode: room.roomCode,
     mode,
     status: room.reset.pending ? "reset_afk" : "completed",

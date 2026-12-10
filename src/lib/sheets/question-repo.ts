@@ -1,8 +1,7 @@
 import type { Question } from "@/lib/types/game";
-import { ROUND_CATEGORY_PLAN, SAMPLE_QUESTIONS } from "@/lib/game/sample-questions";
-import { ensureSheetHeaders } from "@/lib/sheets/bootstrap";
+import { listBanks } from "@/lib/sheets/bank-registry";
 import { hasSheetsConfig } from "@/lib/utils/env";
-import { getSheetRange, getSheetsClient, getSpreadsheetId } from "@/lib/sheets/client";
+import { getSheetsClient, getSpreadsheetId } from "@/lib/sheets/client";
 
 function shuffle<T>(items: T[]) {
   const copy = [...items];
@@ -18,7 +17,8 @@ function shuffle<T>(items: T[]) {
 }
 
 function parseQuestionRow(row: string[]): Question | null {
-  if (!row[0] || !row[2] || !row[7]) {
+  const correctChoices = String(row[7] || "").split(",").map(choice=>choice.trim()).filter(Boolean);
+  if (!row[0] || !row[2] || !correctChoices.length || correctChoices.some(choice=>!["A", "B", "C", "D"].includes(choice)) || row.slice(3, 7).length !== 4 || row.slice(3, 7).some((choice) => !choice?.trim())) {
     return null;
   }
 
@@ -38,7 +38,8 @@ function parseQuestionRow(row: string[]): Question | null {
       C: row[5] ?? "",
       D: row[6] ?? "",
     },
-    correctChoice: (row[7] ?? "A") as Question["correctChoice"],
+    correctChoice: correctChoices[0] as Question["correctChoice"],
+    correctChoices: correctChoices as Question["correctChoice"][],
     categoryOrder: row[12] ? Number(row[12]) : undefined,
     category: row[8] || undefined,
     explanation: row[13] || undefined,
@@ -48,93 +49,28 @@ function parseQuestionRow(row: string[]): Question | null {
   };
 }
 
-function toSheetQuestionRow(question: Question) {
-  return [
-    question.questionId,
-    question.sourceRowId,
-    question.prompt,
-    question.choices.A,
-    question.choices.B,
-    question.choices.C,
-    question.choices.D,
-    question.correctChoice,
-    question.category ?? "",
-    question.difficulty ?? "",
-    question.tags?.join(", ") ?? "",
-    String(question.isActive),
-    question.categoryOrder === undefined ? "" : String(question.categoryOrder),
-    question.explanation ?? "",
-  ];
-}
-
-async function seedQuestionsSheetIfEmpty() {
-  const sheets = getSheetsClient();
-  const range = await getSheetRange("questions", "A:N");
-  await sheets.spreadsheets.values.append({
-    spreadsheetId: getSpreadsheetId("questions"),
-    range,
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: SAMPLE_QUESTIONS.map(toSheetQuestionRow),
-    },
-  });
-}
-
 export async function getActiveQuestions() {
   if (!hasSheetsConfig()) {
-    return SAMPLE_QUESTIONS;
+    throw new Error("Google Sheets is not configured for questions.");
   }
 
-  try {
-    const sheets = getSheetsClient();
-    await ensureSheetHeaders("questions");
-    const range = await getSheetRange("questions", "A:N");
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId: getSpreadsheetId("questions"),
-      range,
-    });
-
-    const rows = response.data.values ?? [];
-    const [, ...dataRows] = rows;
-    const parsed = dataRows.map(parseQuestionRow).filter((question): question is Question => question !== null);
-
-    if (parsed.length > 0) {
-      return parsed;
-    }
-
-    await seedQuestionsSheetIfEmpty();
-    return SAMPLE_QUESTIONS;
-  } catch (error) {
-    console.error("question fetch error", error);
-    return SAMPLE_QUESTIONS;
-  }
-}
-
-function buildCategoryRoundQuestions(questions: Question[], count: number) {
-  const selected: Question[] = [];
-
-  for (const plan of ROUND_CATEGORY_PLAN) {
-    const categoryQuestions = shuffle(
-      questions.filter((question) => question.isActive && question.category === plan.category),
-    );
-
-    if (categoryQuestions.length < plan.count) {
-      throw new Error(`Not enough questions for category: ${plan.category}`);
-    }
-
-    selected.push(...categoryQuestions.slice(0, plan.count));
-  }
-
-  return selected.slice(0, Math.min(count, selected.length));
+  const sheets = getSheetsClient();
+  const banks = await listBanks();
+  const active = banks.filter(bank => bank.active);
+  if (active.length !== 1) throw new Error("Select exactly one active question bank.");
+  const bank = active[0];
+  const range = `'${bank.tab.replaceAll("'", "''")}'!A1:N101`;
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId: getSpreadsheetId("questions"),
+    range,
+  });
+  const [, ...dataRows] = response.data.values ?? [];
+  return dataRows.map(parseQuestionRow).filter((question): question is Question => question !== null).map(question => ({...question,bankId:bank.id}));
 }
 
 export async function getRandomQuestions(count: number) {
   const questions = await getActiveQuestions();
 
-  try {
-    return buildCategoryRoundQuestions(questions, count);
-  } catch (error) {
-    console.error("category round build error", error);
-    return shuffle(questions).slice(0, Math.min(count, questions.length));
-  }
+  if (questions.length < 5) throw new Error("The question bank needs at least five complete active questions.");
+  return shuffle(questions).slice(0, Math.min(count, questions.length));
 }

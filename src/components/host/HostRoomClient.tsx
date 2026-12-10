@@ -456,7 +456,7 @@ export function HostRoomClient() {
                     <div className="mt-5 flex items-end justify-between gap-6">
                       <div>
                         <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Puntuación</p>
-                        <p className="font-display mt-2 text-6xl font-black text-[color:var(--accent)]">{room.scores.player1}/10</p>
+                        <p className="font-display mt-2 text-6xl font-black text-[color:var(--accent)]">{room.scores.player1}/{room.currentQuestion.totalQuestions}</p>
                       </div>
                       <div className="text-right">
                         <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Promedio</p>
@@ -473,7 +473,7 @@ export function HostRoomClient() {
                       <div className="mt-5 flex items-end justify-between gap-6">
                         <div>
                           <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Puntuación</p>
-                          <p className="font-display mt-2 text-6xl font-black text-[color:var(--accent)]">{room.scores.player2}/10</p>
+                          <p className="font-display mt-2 text-6xl font-black text-[color:var(--accent)]">{room.scores.player2}/{room.currentQuestion.totalQuestions}</p>
                         </div>
                         <div className="text-right">
                           <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Promedio</p>
@@ -500,14 +500,14 @@ export function HostRoomClient() {
                       <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Jugador 1</p>
                       <p className="font-display mt-3 text-4xl font-black uppercase">{room.players.player1?.name ?? "—"}</p>
                       <p className="mt-4 text-sm uppercase tracking-[0.35em] text-[color:var(--muted)]">Puntuación final</p>
-                      <p className="font-display mt-1 text-6xl font-black text-[color:var(--accent)]">{room.scores.player1}/10</p>
+                      <p className="font-display mt-1 text-6xl font-black text-[color:var(--accent)]">{room.scores.player1}/{room.currentQuestion.totalQuestions}</p>
                     </div>
                     {room.mode === "battle" && room.players.player2 ? (
                       <div className="rounded-[1.8rem] border border-white/15 bg-white/6 p-6">
                         <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Jugador 2</p>
                         <p className="font-display mt-3 text-4xl font-black uppercase">{room.players.player2.name}</p>
                         <p className="mt-4 text-sm uppercase tracking-[0.35em] text-[color:var(--muted)]">Puntuación final</p>
-                        <p className="font-display mt-1 text-6xl font-black text-[color:var(--accent)]">{room.scores.player2}/10</p>
+                        <p className="font-display mt-1 text-6xl font-black text-[color:var(--accent)]">{room.scores.player2}/{room.currentQuestion.totalQuestions}</p>
                       </div>
                     ) : null}
                   </div>
@@ -921,7 +921,7 @@ export function HostRoomClient() {
                       <div className="mt-4 flex items-center justify-between gap-4">
                         <div>
                           <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Puntuación</p>
-                          <p className="font-display mt-2 text-5xl font-black text-[color:var(--accent)]">{room.scores.player1}/10</p>
+                          <p className="font-display mt-2 text-5xl font-black text-[color:var(--accent)]">{room.scores.player1}/{room.currentQuestion.totalQuestions}</p>
                         </div>
                         <div className="text-right">
                           <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Promedio</p>
@@ -938,7 +938,7 @@ export function HostRoomClient() {
                         <div className="mt-4 flex items-center justify-between gap-4">
                           <div>
                             <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Puntuación</p>
-                            <p className="font-display mt-2 text-5xl font-black text-[color:var(--accent)]">{room.scores.player2}/10</p>
+                            <p className="font-display mt-2 text-5xl font-black text-[color:var(--accent)]">{room.scores.player2}/{room.currentQuestion.totalQuestions}</p>
                           </div>
                           <div className="text-right">
                             <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Promedio</p>

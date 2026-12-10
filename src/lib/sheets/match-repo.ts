@@ -10,7 +10,7 @@ export async function appendMatch(match: Match) {
 
   const sheets = getSheetsClient();
   await ensureSheetHeaders("matches");
-  const range = await getSheetRange("matches", "A:O");
+  const range = await getSheetRange("matches", "A:P");
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: getSpreadsheetId("matches"),
@@ -33,6 +33,7 @@ export async function appendMatch(match: Match) {
         String(match.totalQuestionsPlayed),
         match.resetReason ?? "",
         match.leaderboardSnapshotId ?? "",
+        match.bankId || "justas",
       ]],
     },
   });
@@ -45,7 +46,7 @@ export async function appendMatchAnswers(submissions: AnswerSubmission[]) {
 
   const sheets = getSheetsClient();
   await ensureSheetHeaders("matchAnswers");
-  const range = await getSheetRange("matchAnswers", "A:O");
+  const range = await getSheetRange("matchAnswers", "A:P");
   await sheets.spreadsheets.values.append({
     spreadsheetId: getSpreadsheetId("matchAnswers"),
     range,
@@ -67,6 +68,7 @@ export async function appendMatchAnswers(submissions: AnswerSubmission[]) {
         submission.deadlineAt,
         submission.status,
         String(submission.awardedPoints),
+        (submission.correctChoices ?? [submission.correctChoice]).join(","),
       ]),
     },
   });

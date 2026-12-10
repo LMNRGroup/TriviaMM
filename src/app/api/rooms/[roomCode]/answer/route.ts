@@ -31,6 +31,8 @@ export async function POST(request: Request, context: RouteContext) {
     return fail("invalid_answer_payload", 400, parsed.error.issues[0]?.message);
   }
 
+  const receivedAt = new Date().toISOString();
+
   try {
     const result = await withRoomMutationLock(parsedRoomCode.data, async () => {
       const room = await getRoomState(parsedRoomCode.data);
@@ -41,6 +43,9 @@ export async function POST(request: Request, context: RouteContext) {
 
       if (room.phase !== "question") {
         throw new Error("phase_not_answerable");
+      }
+      if (!room.currentQuestion.endsAt || receivedAt >= room.currentQuestion.endsAt) {
+        throw new Error("answer_expired");
       }
 
       const player = findPlayerById(room, parsed.data.playerId);
@@ -75,7 +80,7 @@ export async function POST(request: Request, context: RouteContext) {
         player,
         question,
         selectedChoice: parsed.data.selectedChoice,
-        submittedAt: new Date().toISOString(),
+        submittedAt: receivedAt,
       });
 
       const updatedRoom = applyAnswerSubmission(room, player, submission);
@@ -108,6 +113,7 @@ export async function POST(request: Request, context: RouteContext) {
       if (error.message === "phase_not_answerable") {
         return fail("phase_not_answerable", 409, "The room is not currently accepting answers");
       }
+      if (error.message === "answer_expired") return fail("answer_expired", 409, "The answer deadline has passed");
 
       if (error.message === "invalid_player") {
         return fail("invalid_player", 404, "Player not found in room");

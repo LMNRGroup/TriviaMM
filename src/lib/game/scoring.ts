@@ -30,7 +30,7 @@ export function matchAverageResponseMs(
   }
 
   const sum = player.matchResponseTimeSumMs ?? 0;
-  return Math.round(sum / count);
+  return sum / count;
 }
 
 export function determineBattleWinner(input: {
@@ -40,6 +40,8 @@ export function determineBattleWinner(input: {
   player2CorrectCount: number;
   player1AverageMs: number | null;
   player2AverageMs: number | null;
+  player1TotalMs?: number | null;
+  player2TotalMs?: number | null;
 }): WinnerType {
   if (input.player1Score !== input.player2Score) {
     return input.player1Score > input.player2Score ? "player1" : "player2";
@@ -47,6 +49,10 @@ export function determineBattleWinner(input: {
 
   if (input.player1CorrectCount !== input.player2CorrectCount) {
     return input.player1CorrectCount > input.player2CorrectCount ? "player1" : "player2";
+  }
+
+  if (input.player1TotalMs != null && input.player2TotalMs != null && input.player1TotalMs !== input.player2TotalMs) {
+    return input.player1TotalMs < input.player2TotalMs ? "player1" : "player2";
   }
 
   if (input.player1AverageMs !== null && input.player2AverageMs !== null && input.player1AverageMs !== input.player2AverageMs) {

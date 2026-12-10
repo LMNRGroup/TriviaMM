@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getUniversityByName } from "@/lib/data/universities";
+import { ALL_COUNTRIES, PINNED_COUNTRIES, PR_MUNICIPALITIES, US_STATES } from "@/lib/data/locations";
 import { findBlockedNameTerm, isAllowedRegistrationEmail } from "@/lib/validation/content-filter";
 
 const strictEmailSchema = z
@@ -18,6 +18,7 @@ export const registrationSchema = z
   .object({
     roomCode: z.string().trim().min(4).max(12),
     name: z.string().trim().min(2).max(80),
+    country: z.string().trim().min(2).max(100),
     university: z.string().trim().min(2).max(120),
     age: z.number().int().min(16).max(126),
     email: strictEmailSchema,
@@ -27,14 +28,19 @@ export const registrationSchema = z
   .transform((data) => ({
     roomCode: data.roomCode,
     name: data.name.replace(/\s+/g, " ").trim(),
+    country: data.country,
     university: data.university.trim(),
     age: data.age,
     email: data.email,
     acceptedTerms: data.acceptedTerms,
     newsletterOptIn: data.newsletterOptIn,
   }))
-  .refine((data) => Boolean(getUniversityByName(data.university)), {
-    message: "Select a valid university.",
+  .refine((data) => [...PINNED_COUNTRIES, ...ALL_COUNTRIES].some(country => country === data.country), {
+    message: "Select a valid country.",
+    path: ["country"],
+  })
+  .refine((data) => data.country === "Puerto Rico" ? PR_MUNICIPALITIES.some(region => region === data.university) : data.country === "United States" ? US_STATES.some(region => region === data.university) : data.university === data.country, {
+    message: "Select a valid city or state.",
     path: ["university"],
   })
   .refine((data) => data.name.split(" ").filter((part) => part.trim().length > 0).length >= 2, {

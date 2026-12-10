@@ -24,6 +24,8 @@ type PlayerSheetRow = [
   averageResponseMs: string,
   lastRoomCode: string,
   university: string,
+  country: string,
+  registrationName: string,
 ];
 
 interface RegisteredPlayerRecord {
@@ -40,6 +42,12 @@ interface RegisteredPlayerRecord {
 }
 
 const fallbackPlayers = new Map<string, RegisteredPlayerRecord>();
+
+function requireProductionPlayerStorage() {
+  if (process.env.NODE_ENV === "production" && !hasSheetsConfig()) {
+    throw new Error("Google Sheets is required to store registrations in production.");
+  }
+}
 
 function normalizeHandleSegment(value: string) {
   return value
@@ -123,6 +131,8 @@ function buildPlayerRow(input: RegistrationInput, playerId: string, timestamp: s
     "",
     input.roomCode,
     input.university,
+    input.country,
+    input.name,
   ];
 }
 
@@ -136,7 +146,7 @@ function mapRowToRegistrationPlayer(row: string[]) {
     age: Number(row[3] ?? 0),
     email: row[4] ?? "",
     acceptedTermsAt: row[5] ?? "",
-    newsletterOptIn: row[6] === "true",
+    newsletterOptIn: String(row[6] ?? "").toLowerCase() === "true",
     registeredAt: row[7] ?? "",
     lastRegisteredAt: row[8] ?? "",
   };
@@ -160,10 +170,11 @@ async function readPlayerRows() {
 }
 
 export async function createRegisteredPlayer(input: RegistrationInput) {
+  requireProductionPlayerStorage();
   const playerId = randomUUID();
   const timestamp = new Date().toISOString();
   const university = getUniversityByName(input.university);
-  const universityAcronym = university?.acronym ?? "UNI";
+  const universityAcronym = university?.acronym ?? (normalizeHandleSegment(input.university).slice(0, 4).toUpperCase() || "LOC");
   const existingNames = hasSheetsConfig()
     ? (await readPlayerRows()).map((row) => row[1] ?? "").filter((value) => value.length > 0)
     : Array.from(fallbackPlayers.values()).map((player) => player.name);
@@ -172,7 +183,7 @@ export async function createRegisteredPlayer(input: RegistrationInput) {
   if (hasSheetsConfig()) {
     const sheets = getSheetsClient();
     await ensureSheetHeaders("players");
-    const range = await getSheetRange("players", "A:Q");
+    const range = await getSheetRange("players", "A:S");
 
     await sheets.spreadsheets.values.append({
       spreadsheetId: getSpreadsheetId("players"),
@@ -186,7 +197,7 @@ export async function createRegisteredPlayer(input: RegistrationInput) {
     fallbackPlayers.set(playerId, {
       playerId,
       name: generatedName,
-      city: universityAcronym,
+      city: input.university,
       university: input.university,
       age: input.age,
       email: input.email,
@@ -200,12 +211,13 @@ export async function createRegisteredPlayer(input: RegistrationInput) {
   return {
     playerId,
     name: generatedName,
-    city: universityAcronym,
+    city: input.university,
     university: input.university,
   };
 }
 
 export async function getRegisteredPlayerById(playerId: string) {
+  requireProductionPlayerStorage();
   if (!hasSheetsConfig()) {
     return fallbackPlayers.get(playerId) ?? null;
   }
@@ -230,6 +242,7 @@ export async function getRegisteredPlayerById(playerId: string) {
 }
 
 export async function findRegisteredPlayerByEmail(email: string) {
+  requireProductionPlayerStorage();
   if (!hasSheetsConfig()) {
     return Array.from(fallbackPlayers.values()).find((player) => player.email === email) ?? null;
   }

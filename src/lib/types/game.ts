@@ -54,6 +54,7 @@ export interface Player {
 }
 
 export interface Question {
+  bankId?: string;
   questionId: string;
   sourceRowId: string;
   prompt: string;
@@ -64,6 +65,7 @@ export interface Question {
     D: string;
   };
   correctChoice: AnswerChoice;
+  correctChoices?: AnswerChoice[];
   categoryOrder?: number;
   category?: string;
   explanation?: string;
@@ -73,6 +75,7 @@ export interface Question {
 }
 
 export interface AnswerSubmission {
+  correctChoices?: AnswerChoice[];
   submissionId: string;
   roomCode: string;
   matchId: string;
@@ -92,6 +95,7 @@ export interface AnswerSubmission {
 }
 
 export interface Match {
+  bankId?: string;
   matchId: string;
   roomCode: string;
   mode: RoomMode;
@@ -113,6 +117,7 @@ export interface Match {
 }
 
 export interface LeaderboardEntry {
+  bankId?: string;
   leaderboardEntryId: string;
   playerId: string;
   playerName: string;
@@ -181,6 +186,7 @@ export interface PublicLeaderboardEntry {
 }
 
 export interface RoomState {
+  questionBankId?: string;
   roomCode: string;
   hostSessionId: string;
   hostToken: string;

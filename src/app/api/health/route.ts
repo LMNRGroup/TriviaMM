@@ -1,6 +1,5 @@
 import { ok } from "@/lib/api/http";
 import { getKvRuntimeMode } from "@/lib/kv/client";
-import { ensureAllSheetStructures } from "@/lib/sheets/bootstrap";
 import {
   allowMemoryKvFallback,
   getSheetsConfig,
@@ -41,16 +40,9 @@ export async function GET() {
           leaderboardSnapshots: null,
         },
       };
-  let sheetsBootstrapOk = false;
-
-  if (sheetsEnabled) {
-    try {
-      await ensureAllSheetStructures();
-      sheetsBootstrapOk = true;
-    } catch (error) {
-      console.error("health sheet bootstrap error", error);
-    }
-  }
+  // This endpoint is fetched by each player. Connectivity checks belong to
+  // /api/health/sheets; bootstrapping every client load exhausts Sheets quota.
+  const sheetsBootstrapOk = null;
 
   return ok({
     status: "ok",

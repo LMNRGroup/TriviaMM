@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { LeaderboardList } from "@/components/leaderboard/LeaderboardList";
-import { UNIVERSITY_OPTIONS } from "@/lib/data/universities";
+import { ALL_COUNTRIES, PINNED_COUNTRIES, PR_MUNICIPALITIES, US_STATES } from "@/lib/data/locations";
 import { decideRoomAcceptance } from "@/lib/game/public-room-guard";
 import type { PublicRoomState, RoomMode } from "@/lib/types/game";
 import { registrationSchema } from "@/lib/validation/registration";
@@ -43,6 +43,7 @@ interface RememberedPlayer {
 
 interface FormState {
   name: string;
+  country: string;
   university: string;
   age: string;
   email: string;
@@ -101,6 +102,7 @@ function normalizeStoredSession(raw: unknown): PlayerSession | null {
 
 const initialFormState: FormState = {
   name: "",
+  country: "",
   university: "",
   age: "",
   email: "",
@@ -674,7 +676,8 @@ export function PlayerRoomClient() {
     return registrationSchema.safeParse({
       roomCode: "PUBLICO",
       name: form.name,
-      university: form.university,
+      country: form.country,
+      university: form.country === "Puerto Rico" || form.country === "United States" ? form.university : form.country,
       age: Number.isFinite(numericAge) ? numericAge : Number.NaN,
       email: form.email,
       acceptedTerms: form.acceptedTerms,
@@ -1234,20 +1237,32 @@ export function PlayerRoomClient() {
         </label>
 
         <label className="space-y-2">
-          <span className="text-sm font-semibold text-white">Universidad que representas</span>
+          <span className="text-sm font-semibold text-white">País</span>
+          <select
+            className="w-full rounded-[1.35rem] border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[color:var(--accent)] focus:bg-white/7"
+            onChange={(event) => { updateField("country", event.target.value); updateField("university", ""); }}
+            value={form.country}
+          >
+            <option value="">Selecciona tu país</option>
+            {[...PINNED_COUNTRIES, ...ALL_COUNTRIES.filter(country => !PINNED_COUNTRIES.some(pinned => pinned === country))].map(country => (
+              <option key={country} value={country}>{country === "United States" ? "Estados Unidos" : country === "Spain" ? "España" : country}</option>
+            ))}
+          </select>
+        </label>
+
+        {(form.country === "Puerto Rico" || form.country === "United States") && <label className="space-y-2">
+          <span className="text-sm font-semibold text-white">{form.country === "Puerto Rico" ? "Municipio" : "Estado"}</span>
           <select
             className="w-full rounded-[1.35rem] border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[color:var(--accent)] focus:bg-white/7"
             onChange={(event) => updateField("university", event.target.value)}
             value={form.university}
           >
-            <option value="">Selecciona tu universidad</option>
-            {UNIVERSITY_OPTIONS.map((university) => (
-              <option key={university.acronym} value={university.name}>
-                {university.name} ({university.acronym})
-              </option>
+            <option value="">Selecciona {form.country === "Puerto Rico" ? "tu municipio" : "tu estado"}</option>
+            {(form.country === "Puerto Rico" ? PR_MUNICIPALITIES : US_STATES).map((region) => (
+              <option key={region} value={region}>{region}</option>
             ))}
           </select>
-        </label>
+        </label>}
 
         <label className="space-y-2">
           <span className="text-sm font-semibold text-white">¿En qué año naciste?</span>
@@ -1609,7 +1624,7 @@ export function PlayerRoomClient() {
             <p className="mt-3 text-base text-[color:var(--muted)]">Ganador: {battleWinnerLabel}</p>
           </div>
         ) : null}
-        <p className="text-sm text-[color:var(--muted)]">Puntos: {playerSeat.totalScore}/10 · Promedio: {formatAverageSeconds(playerSeat.matchAverageResponseMs)}</p>
+        <p className="text-sm text-[color:var(--muted)]">Puntos: {playerSeat.totalScore}/{room.currentQuestion.totalQuestions} · Promedio: {formatAverageSeconds(playerSeat.matchAverageResponseMs)}</p>
       </section>
     );
   }
@@ -1631,7 +1646,7 @@ export function PlayerRoomClient() {
             <div>
               <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Puntuación</p>
               <p className="font-display mt-2 text-5xl font-black text-[color:var(--accent)]">
-                {playerSeat ? `${playerSeat.totalScore}/10` : "--"}
+                {playerSeat ? `${playerSeat.totalScore}/{room.currentQuestion.totalQuestions}` : "--"}
               </p>
             </div>
             <div className="text-right">

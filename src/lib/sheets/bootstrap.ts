@@ -28,6 +28,8 @@ const sheetHeaders: Record<SheetResourceKey, string[]> = {
     "average_response_ms",
     "last_room_code",
     "university",
+    "country",
+    "registration_name",
   ],
   questions: [
     "question_id",
@@ -61,6 +63,7 @@ const sheetHeaders: Record<SheetResourceKey, string[]> = {
     "total_questions_played",
     "reset_reason",
     "leaderboard_snapshot_id",
+    "bank_id",
   ],
   matchAnswers: [
     "submission_id",
@@ -78,6 +81,7 @@ const sheetHeaders: Record<SheetResourceKey, string[]> = {
     "deadline_at",
     "status",
     "awarded_points",
+    "correct_choices",
   ],
   leaderboard: [
     "leaderboard_entry_id",
@@ -92,6 +96,7 @@ const sheetHeaders: Record<SheetResourceKey, string[]> = {
     "average_response_ms",
     "rank",
     "updated_at",
+    "bank_id",
   ],
   leaderboardSnapshots: [
     "snapshot_id",
