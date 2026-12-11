@@ -575,6 +575,7 @@ export function HostRoomClient() {
                 <div className="px-2 text-center">
                   <h1 className="font-display text-5xl font-black uppercase tracking-[0.12em] xl:text-6xl"><LiveTitleText /></h1>
                 </div>
+                {room.players.player2 ? (
                 <BroadcastTopPlayerPanel
                   side="right"
                   slot="P2"
@@ -582,6 +583,7 @@ export function HostRoomClient() {
                   university={p2University}
                   points={room.scores.player2}
                 />
+                ) : <div aria-hidden="true" />}
               </div>
             </div>
 
@@ -633,6 +635,7 @@ export function HostRoomClient() {
                 <div className="px-2 text-center">
                   <h1 className="font-display text-5xl font-black uppercase tracking-[0.12em] xl:text-6xl"><LiveTitleText /></h1>
                 </div>
+                {room.players.player2 ? (
                 <BroadcastTopPlayerPanel
                   side="right"
                   slot="P2"
@@ -640,6 +643,7 @@ export function HostRoomClient() {
                   university={p2University}
                   points={room.scores.player2}
                 />
+                ) : <div aria-hidden="true" />}
               </div>
             </div>
 
@@ -774,6 +778,7 @@ export function HostRoomClient() {
                         cityLabel={room?.players.player1?.city ?? "Toma tu celular y escanea"}
                         score={room?.scores.player1 ?? 0}
                       />
+                      {room?.players.player2 && (
                       <SeatCard
                         title="Jugador 2"
                         slot="P2"
@@ -781,6 +786,7 @@ export function HostRoomClient() {
                         cityLabel={room?.players.player2?.city ?? "Segundo retador pendiente"}
                         score={room?.scores.player2 ?? 0}
                       />
+                      )}
                     </div>
                   </div>
 
