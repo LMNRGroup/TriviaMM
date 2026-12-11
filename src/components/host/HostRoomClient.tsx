@@ -180,8 +180,12 @@ function BroadcastTopPlayerPanel({
 function getQuestionPromptSizeClass(prompt: string | null | undefined) {
   const promptLength = (prompt ?? "").trim().length;
 
+  if (promptLength >= 300) {
+    return "text-xl xl:text-2xl leading-[1.1]";
+  }
+
   if (promptLength >= 210) {
-    return "text-3xl xl:text-4xl leading-[1.1]";
+    return "text-2xl xl:text-3xl leading-[1.1]";
   }
 
   if (promptLength >= 160) {
@@ -692,7 +696,7 @@ export function HostRoomClient() {
                         >
                           <div className="flex items-start gap-3">
                             <p className="font-display min-w-[2.5rem] text-4xl font-black uppercase text-[color:var(--accent-cool)]">{key}</p>
-                            <p className="text-2xl font-semibold leading-8">{value}</p>
+                            <p className="min-w-0 break-words text-lg font-semibold leading-snug xl:text-2xl">{value}</p>
                           </div>
                         </div>
                       ))}
@@ -748,7 +752,7 @@ export function HostRoomClient() {
             <div className="min-w-[13rem] rounded-[1.8rem] border border-white/10 bg-white/6 px-5 py-4 text-right">
               <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Estado</p>
               <p className="font-display mt-3 text-2xl font-black uppercase text-[color:var(--accent-cool)]">
-                {room?.phase.replace("-", " ") ?? "cargando"}
+                {room?.phase === "answer-lock" ? "Respuestas cerradas" : room?.phase === "battle-result" ? "Resultado" : room?.phase === "leaderboard" ? "Clasificación" : room?.phase === "lobby" ? "Sala de espera" : room?.phase === "reset" ? "Reiniciando" : room?.phase === "finished" ? "Finalizado" : "En curso"}
               </p>
             </div>
           </header>

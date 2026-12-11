@@ -567,6 +567,21 @@ button {
   flex-direction: column;
 }
 
+/* Player names and question text may be long, including unbroken names. */
+.player-shell :is(h1, h2, h3, p, button) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .player-shell :is(h1, h2) { font-size: min(2rem, 8vw); line-height: 1.12; }
+  .player-shell .font-display { letter-spacing: min(0.08em, 1px); }
+}
+
+.host-question-prompt, .host-answer-grid p { overflow-wrap: anywhere; }
+.host-question-copy { padding-right: clamp(5rem, 10vw, 9rem); }
+
 .player-legal {
   margin-top: 1rem;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
