@@ -24,7 +24,7 @@ export function LiveTitleText() { const title=useTriviaTitle(); return <>{title.
 export function PreviewTitle() {
   const title=useTriviaTitle();
   const size = (text: string) => `${Math.min(8.5, 50 / Math.max(text.length, 6))}rem`;
-  return <h1 className="display-title font-display font-black uppercase leading-[0.9] tracking-[0.08em] text-[color:var(--foreground)]" style={{alignSelf:"stretch",alignItems:"flex-end",textAlign:"right",maxWidth:"100%",width:"100%"}}>
+  return <h1 className="display-title font-display font-black uppercase leading-[0.9] tracking-[0.08em] text-[color:var(--foreground)]" style={{alignSelf:"stretch",alignItems:"flex-start",textAlign:"left",maxWidth:"100%",width:"100%"}}>
     <span className="display-title-line" style={{fontSize:size(title.titleTop),whiteSpace:"nowrap"}}>{title.titleTop}</span>
     <span className="display-title-line display-title-brand block" style={{fontSize:size(title.titleBottom),whiteSpace:"nowrap"}}>{title.titleBottom}</span>
   </h1>;
