@@ -1,7 +1,7 @@
 "use client";
 import { LiveTitleText } from "@/app/PreviewTitle";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { LeaderboardList } from "@/components/leaderboard/LeaderboardList";
 import { decideRoomAcceptance } from "@/lib/game/public-room-guard";
@@ -197,6 +197,28 @@ function getQuestionPromptSizeClass(prompt: string | null | undefined) {
   }
 
   return "text-6xl xl:text-7xl leading-[1.02]";
+}
+
+function FittedQuestion({ prompt }: { prompt: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    const container = element?.parentElement;
+    if (!element || !container) return;
+    const fit = () => {
+      element.style.fontSize = "";
+      let size = parseFloat(getComputedStyle(element).fontSize);
+      while (element.scrollHeight > element.clientHeight + 1 && size > 10) {
+        size -= 1;
+        element.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [prompt]);
+  return <h2 ref={ref} className={`host-question-prompt font-display mt-6 text-left font-black uppercase tracking-[0.02em] ${getQuestionPromptSizeClass(prompt)}`}>{prompt}</h2>;
 }
 
 function getWinnerNameSizeClass(name: string | null | undefined) {
@@ -675,13 +697,7 @@ export function HostRoomClient() {
                           {room.currentQuestion.category}
                         </p>
                       ) : null}
-                      <h2
-                        className={`host-question-prompt font-display mt-6 text-left font-black uppercase tracking-[0.02em] ${getQuestionPromptSizeClass(
-                          room.currentQuestion.prompt,
-                        )}`}
-                      >
-                        {room.currentQuestion.prompt}
-                      </h2>
+                      <FittedQuestion prompt={room.currentQuestion.prompt ?? ""} />
                     </div>
 
                     <div className="host-answer-grid pb-1 pt-2">
@@ -694,10 +710,12 @@ export function HostRoomClient() {
                           }`}
                           key={key}
                         >
-                          <div className="flex items-start gap-3">
-                            <p className="font-display min-w-[2.5rem] text-4xl font-black uppercase text-[color:var(--accent-cool)]">{key}</p>
-                            <p className="min-w-0 break-words text-lg font-semibold leading-snug xl:text-2xl">{value}</p>
-                          </div>
+                          {room.phase === "question" ? (
+                            <div className="flex items-start gap-3">
+                              <p className="font-display min-w-[2.5rem] text-4xl font-black uppercase text-[color:var(--accent-cool)]">{key}</p>
+                              <p className="min-w-0 break-words text-lg font-semibold leading-snug xl:text-2xl">{value}</p>
+                            </div>
+                          ) : null}
                         </div>
                       ))}
                     </div>

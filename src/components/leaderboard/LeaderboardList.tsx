@@ -97,7 +97,7 @@ export function LeaderboardList({
         return (
           <div
             className={`${rowClass} ${rowTone} ${isBroadcast && isRankOne ? "px-5 py-3.5" : ""}`}
-            key={entry.playerId}
+            key={`${entry.leaderboardEntryId}-${entry.rank}`}
           >
             <div className="min-w-0 pr-3">
               <p className={`${titleClass} ${isBroadcast && isRankOne ? "text-lg" : ""}`}>

@@ -8,11 +8,19 @@ const HEADERS = ["bank_id", "name", "tab_name", "active"];
 const QUESTION_HEADERS = ["question_id", "source_row_id", "prompt", "choice_a", "choice_b", "choice_c", "choice_d", "correct_choice", "category", "difficulty", "tags", "is_active", "category_order", "explanation"];
 function validAnswers(value:unknown) { const answers=String(value??"").split(",").map(item=>item.trim()).filter(Boolean);return answers.length>0&&answers.every(item=>["A","B","C","D"].includes(item)); }
 
+let metadataCache: { spreadsheetId: string; expires: number; tabs: Awaited<ReturnType<typeof loadTabs>> } | null = null;
+async function loadTabs(spreadsheetId: string) {
+  const meta = await getSheetsClient().spreadsheets.get({ spreadsheetId, fields: "sheets(properties(sheetId,title))" });
+  return meta.data.sheets ?? [];
+}
+
 async function spreadsheet() {
   const sheets = getSheetsClient();
   const spreadsheetId = getSpreadsheetId("questions");
-  const meta = await sheets.spreadsheets.get({ spreadsheetId, fields: "sheets(properties(sheetId,title))" });
-  return { sheets, spreadsheetId, tabs: meta.data.sheets ?? [] };
+  if (!metadataCache || metadataCache.spreadsheetId !== spreadsheetId || metadataCache.expires <= Date.now()) {
+    metadataCache = { spreadsheetId, tabs: await loadTabs(spreadsheetId), expires: Date.now() + 30_000 };
+  }
+  return { sheets, spreadsheetId, tabs: metadataCache.tabs };
 }
 
 export async function listBanks(): Promise<QuestionBank[]> {
@@ -35,10 +43,14 @@ export async function initializeRegistry() {
     {addSheet:{properties:{sheetId,title:REGISTRY}}},
     {updateCells:{start:{sheetId,rowIndex:0,columnIndex:0},rows:[HEADERS,["justas","JUSTAS","Questions","TRUE"]].map(values=>({values:values.map(value=>({userEnteredValue:{stringValue:value}}))})),fields:"userEnteredValue"}},
   ]}});
+  metadataCache = null;
 }
 
 export async function mutateBanks<T>(action: (banks:QuestionBank[])=>Promise<T>): Promise<T> {
-  return withRoomMutationLock("TRIVIA_BANKS", async () => { await initializeRegistry(); return action(await listBanks()); });
+  return withRoomMutationLock("TRIVIA_BANKS", async () => {
+    try { await initializeRegistry(); return await action(await listBanks()); }
+    finally { metadataCache = null; }
+  });
 }
 
 export async function createBank(name:string) {

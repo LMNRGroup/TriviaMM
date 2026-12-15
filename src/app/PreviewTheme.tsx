@@ -43,7 +43,7 @@ export function PreviewTheme() {
     };
     let previewReceived = false;
     const listener = (event: MessageEvent) => {
-      const trusted=event.origin === "https://mayaguez.luminarapps.com" || (process.env.NODE_ENV !== "production" && event.origin === "http://127.0.0.1:18782");
+      const trusted=event.origin === "https://mayaguez.luminarapps.com" || (process.env.NODE_ENV !== "production" && ["http://127.0.0.1:18782", "http://127.0.0.1:18812"].includes(event.origin));
       if (!trusted || event.data?.type !== "luminar-preview-theme") return;
       previewReceived = true;
       apply(event.data);
@@ -51,6 +51,7 @@ export function PreviewTheme() {
     window.addEventListener("message", listener);
     fetch('/api/appearance',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(!previewReceived&&data?.data?.appearance)apply(data.data.appearance)}).catch(()=>{});
     window.parent.postMessage({ type: "luminar-preview-ready" }, "https://mayaguez.luminarapps.com");
+    if (process.env.NODE_ENV !== "production") window.parent.postMessage({ type: "luminar-preview-ready" }, "http://127.0.0.1:18812");
     return () => { window.removeEventListener("message", listener); style.remove(); };
   }, []);
   return null;

@@ -5,7 +5,7 @@ function useTriviaTitle() {
   useEffect(() => {
     let previewReceived = false;
     const handle = (event: MessageEvent) => {
-      const trusted=event.origin === "https://mayaguez.luminarapps.com" || (process.env.NODE_ENV !== "production" && event.origin === "http://127.0.0.1:18782");
+      const trusted=event.origin === "https://mayaguez.luminarapps.com" || (process.env.NODE_ENV !== "production" && ["http://127.0.0.1:18782", "http://127.0.0.1:18812"].includes(event.origin));
       if (!trusted || event.data?.type !== "luminar-preview-theme") return;
       previewReceived = true;
       const titleTop = typeof event.data.titleTop === "string" ? event.data.titleTop.slice(0, 24) : "MAYAGUEZ";
@@ -15,6 +15,7 @@ function useTriviaTitle() {
     window.addEventListener("message", handle);
     fetch('/api/appearance',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{const value=data?.data?.appearance;if(!previewReceived&&value)setTitle({titleTop:value.titleTop,titleBottom:value.titleBottom})}).catch(()=>{});
     window.parent.postMessage({ type: "luminar-preview-ready" }, "https://mayaguez.luminarapps.com");
+    if (process.env.NODE_ENV !== "production") window.parent.postMessage({ type: "luminar-preview-ready" }, "http://127.0.0.1:18812");
     return () => window.removeEventListener("message", handle);
   }, []);
   return title;

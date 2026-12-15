@@ -42,12 +42,12 @@ interface RememberedPlayer {
 }
 
 interface FormState {
-  name: string;
+  firstName: string;
+  lastName: string;
   country: string;
   university: string;
   age: string;
   email: string;
-  acceptedTerms: boolean;
   newsletterOptIn: boolean;
 }
 
@@ -101,13 +101,13 @@ function normalizeStoredSession(raw: unknown): PlayerSession | null {
 }
 
 const initialFormState: FormState = {
-  name: "",
+  firstName: "",
+  lastName: "",
   country: "",
   university: "",
   age: "",
   email: "",
-  acceptedTerms: false,
-  newsletterOptIn: true,
+  newsletterOptIn: false,
 };
 
 function formatSeconds(iso: string | null, now: number, decimals = 0) {
@@ -204,6 +204,7 @@ export function PlayerRoomClient() {
   const [rememberedPlayer, setRememberedPlayer] = useState<RememberedPlayer | null>(null);
   const [form, setForm] = useState<FormState>(initialFormState);
   const [session, setSession] = useState<PlayerSession | null>(null);
+  const [replayRequested, setReplayRequested] = useState(false);
   const [sessionHydrated, setSessionHydrated] = useState(false);
   const [selectedChoiceState, setSelectedChoiceState] = useState<{ questionIndex: number; choice: string } | null>(null);
   const [answerFeedbackSnapshot, setAnswerFeedbackSnapshot] = useState<AnswerFeedbackSnapshot | null>(null);
@@ -348,7 +349,7 @@ export function PlayerRoomClient() {
   }, []);
 
   const birthYearOptions = useMemo(() => {
-    const maxBirthYear = new Date().getFullYear() - 16;
+    const maxBirthYear = new Date().getFullYear();
     const years: number[] = [];
 
     for (let year = maxBirthYear; year >= 1900; year -= 1) {
@@ -408,11 +409,7 @@ export function PlayerRoomClient() {
       });
     }
 
-    persistSession(null);
-    setJoinInFlightPlayerId(null);
-    setSelectedChoiceState(null);
-    setAnswerFeedbackSnapshot(null);
-    setError(null);
+    setReplayRequested(true);
   }
 
   const loadRoomState = useCallback(async () => {
@@ -548,6 +545,15 @@ export function PlayerRoomClient() {
 
       try {
         const nextRoom = await loadRoomState();
+        if (replayRequested && (nextRoom.phase === "idle" || nextRoom.phase === "lobby")) {
+          persistSession(null);
+          setJoinInFlightPlayerId(null);
+          setSelectedChoiceState(null);
+          setAnswerFeedbackSnapshot(null);
+          setError(null);
+          setReplayRequested(false);
+          return;
+        }
         const isSeatedPlayer =
           Boolean(session?.playerId) &&
           (nextRoom.players.player1?.playerId === session?.playerId ||
@@ -630,7 +636,7 @@ export function PlayerRoomClient() {
       window.clearInterval(poll);
       window.clearInterval(timer);
     };
-  }, [acceptRoomCandidate, loadRoomState, session?.controllerToken, session?.playerId]);
+  }, [acceptRoomCandidate, loadRoomState, replayRequested, session?.controllerToken, session?.playerId]);
 
   useEffect(() => {
     if (!session || !playerSeat?.playerId) {
@@ -675,12 +681,12 @@ export function PlayerRoomClient() {
 
     return registrationSchema.safeParse({
       roomCode: "PUBLICO",
-      name: form.name,
+      name: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
       country: form.country,
       university: form.country === "Puerto Rico" || form.country === "United States" ? form.university : form.country,
       age: Number.isFinite(numericAge) ? numericAge : Number.NaN,
       email: form.email,
-      acceptedTerms: form.acceptedTerms,
+      acceptedTerms: false,
       newsletterOptIn: form.newsletterOptIn,
     });
   }, [form]);
@@ -713,8 +719,20 @@ export function PlayerRoomClient() {
   function submitRegistration(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!form.firstName.trim() || !form.lastName.trim()) {
+      setError("Escribe tu nombre y tu apellido.");
+      return;
+    }
     if (!validation.success) {
-      setError(validation.error.issues[0]?.message ?? "Revisa los datos del formulario.");
+      const issue = validation.error.issues[0];
+      const messages: Record<string, string> = {
+        name: "Revisa tu nombre y apellido; utiliza letras.",
+        country: "Selecciona tu país.",
+        university: "Selecciona tu municipio o estado.",
+        age: "Selecciona un año de nacimiento válido.",
+        email: "Escribe un correo electrónico válido.",
+      };
+      setError(messages[String(issue?.path[0])] ?? "Revisa los datos del formulario.");
       return;
     }
 
@@ -986,13 +1004,15 @@ export function PlayerRoomClient() {
       <section className="enter-rise flex min-h-full flex-col justify-between gap-6">
         <div>
           <p className="font-display text-sm uppercase tracking-[0.42em] text-[color:var(--accent-strong)]">
-            Partida en curso
+            {room.phase === "leaderboard" ? "Resultados en pantalla" : "Partida en curso"}
           </p>
           <h1 className="font-display mt-4 text-4xl font-black uppercase tracking-[0.08em]">
-            Espera tu turno
+            {room.phase === "leaderboard" ? "Casi listo para jugar" : "Espera tu turno"}
           </h1>
           <p className="mt-4 text-base leading-7 text-[color:var(--muted)]">
-            Ya hay una sesión activa. Cuando termine, podrás unirte a la sala si hay espacio disponible.
+            {room.phase === "leaderboard"
+              ? "Espera a que termine la pantalla de resultados. Luego podrás unirte de nuevo."
+              : "Ya hay una sesión activa. Cuando termine, podrás unirte a la sala si hay espacio disponible."}
           </p>
         </div>
 
@@ -1134,7 +1154,7 @@ export function PlayerRoomClient() {
                 </button>
               ) : (
                 <button
-                  className="rounded-[1rem] border border-[color:var(--success)]/45 bg-[color:var(--success)]/15 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-green-100 transition hover:bg-[color:var(--success)]/25"
+                  className="rounded-[1rem] border border-[color:var(--accent)] bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-950 transition hover:brightness-110"
                   onClick={() => completePendingJoinTutorial(pendingJoinPlayer.playerId)}
                   type="button"
                 >
@@ -1227,13 +1247,12 @@ export function PlayerRoomClient() {
         </div>
 
         <label className="space-y-2">
-          <span className="text-sm font-semibold text-white">Nombre y apellido</span>
-          <input
-            className="w-full rounded-[1.35rem] border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[color:var(--accent)] focus:bg-white/7"
-            placeholder="Ej. Ana Rivera"
-            onChange={(event) => updateField("name", event.target.value)}
-            value={form.name}
-          />
+          <span className="text-sm font-semibold text-white">Nombre</span>
+          <input className="w-full rounded-[1.35rem] border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[color:var(--accent)] focus:bg-white/7" placeholder="Ej. Ana" autoComplete="given-name" maxLength={40} onChange={(event) => updateField("firstName", event.target.value)} value={form.firstName} />
+        </label>
+        <label className="space-y-2">
+          <span className="text-sm font-semibold text-white">Apellido</span>
+          <input className="w-full rounded-[1.35rem] border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[color:var(--accent)] focus:bg-white/7" placeholder="Ej. Rivera" autoComplete="family-name" maxLength={40} onChange={(event) => updateField("lastName", event.target.value)} value={form.lastName} />
         </label>
 
         <label className="space-y-2">
@@ -1293,19 +1312,7 @@ export function PlayerRoomClient() {
           />
         </label>
 
-        <label className="rounded-[1rem] border border-white/5 bg-white/[0.025] px-3 py-2 transition hover:bg-white/5">
-          <div className="flex items-start gap-2.5">
-            <input
-              checked={form.acceptedTerms}
-              className="mt-0.5 size-3.5 accent-[color:var(--accent)]"
-              onChange={(event) => updateField("acceptedTerms", event.target.checked)}
-              type="checkbox"
-            />
-            <span className="text-xs leading-5 text-[color:var(--muted)]/80">
-              Acepto los términos y condiciones del juego.
-            </span>
-          </div>
-        </label>
+        <p className="text-xs leading-5 text-[color:var(--muted)]">Tu nombre de jugador y puntuación pueden mostrarse en la pantalla y la tabla de posiciones durante el evento.</p>
 
         <label className="rounded-[1rem] border border-white/5 bg-white/[0.025] px-3 py-2 transition hover:bg-white/5">
           <div className="flex items-start gap-2.5">
@@ -1316,7 +1323,7 @@ export function PlayerRoomClient() {
               type="checkbox"
             />
             <span className="text-xs leading-5 text-[color:var(--muted)]/80">
-              Quiero recibir novedades por correo.
+              Deseo recibir noticias y ofertas de Municipio de Mayagüez.
             </span>
           </div>
         </label>
@@ -1329,10 +1336,10 @@ export function PlayerRoomClient() {
 
         <button
           className="font-display mt-auto rounded-[1.45rem] px-5 py-4 text-base font-black uppercase tracking-[0.14em] transition disabled:cursor-not-allowed disabled:opacity-40"
-          disabled={!validation.success || isPending}
+          disabled={isPending}
           style={{
-            background: !validation.success || isPending ? "rgba(255,255,255,0.08)" : "var(--accent)",
-            color: !validation.success || isPending ? "var(--muted)" : "#08111f",
+            background: isPending ? "rgba(255,255,255,0.08)" : "var(--accent)",
+            color: isPending ? "var(--muted)" : "#08111f",
           }}
           type="submit"
         >
@@ -1466,7 +1473,7 @@ export function PlayerRoomClient() {
           <p className="font-display text-sm uppercase tracking-[0.42em] text-[color:var(--accent)]">
             Pregunta {room.currentQuestion.questionIndex}
           </p>
-          <h2 className="font-display mt-4 text-3xl font-black uppercase tracking-[0.05em]">
+          <h2 className="font-display mt-4 text-3xl font-black uppercase tracking-[0.05em]" style={room.currentQuestion.prompt && room.currentQuestion.prompt.length > 180 ? { fontSize: "clamp(1rem, 4.5vw, 1.35rem)" } : undefined}>
             {room.currentQuestion.prompt}
           </h2>
           <p className="mt-4 text-sm leading-7 text-[color:var(--muted)]">
@@ -1488,6 +1495,13 @@ export function PlayerRoomClient() {
 
     return (
       <section className="enter-rise flex min-h-full flex-col gap-4 sm:gap-5">
+        <style>{`@media (max-width:380px) and (max-height:700px) {
+          .player-answer-grid-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .player-answer-grid-compact button { padding: .6rem; border-radius: 1.1rem; }
+          .player-answer-grid-compact button > div { gap: .4rem; }
+          .player-answer-grid-compact button p:first-child { width: 1.6rem; font-size: 1.8rem; }
+          .player-answer-grid-compact button p:last-child { font-size: .85rem; line-height: 1.2; }
+        }`}</style>
         <div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-display text-sm uppercase tracking-[0.42em] text-[color:var(--accent)]">
@@ -1502,16 +1516,16 @@ export function PlayerRoomClient() {
               {room.currentQuestion.category}
             </p>
           ) : null}
-          <h2 className="font-display mt-4 text-2xl font-black uppercase tracking-[0.05em] sm:text-3xl">
+          <h2 className="font-display mt-4 text-2xl font-black uppercase tracking-[0.05em] sm:text-3xl" style={room.currentQuestion.prompt && room.currentQuestion.prompt.length > 180 ? { fontSize: "clamp(1rem, 4.5vw, 1.35rem)" } : undefined}>
             {room.currentQuestion.prompt}
           </h2>
         </div>
 
-        <div className="grid flex-1 gap-4">
+        <div className={`grid flex-1 gap-3 ${room.currentQuestion.prompt && room.currentQuestion.prompt.length > 180 ? "player-answer-grid-compact" : ""}`}>
           {room.currentQuestion.choices
             ? (Object.entries(room.currentQuestion.choices) as Array<["A" | "B" | "C" | "D", string]>).map(([choice, label]) => (
                 <button
-                  className="rounded-[1.8rem] border border-white/10 px-5 py-6 text-left transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed"
+                  className="rounded-[1.8rem] border border-white/10 px-5 py-3 text-left transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed sm:py-4"
                   disabled={alreadyAnswered}
                   key={choice}
                   onClick={() => submitAnswer(choice)}
@@ -1646,7 +1660,7 @@ export function PlayerRoomClient() {
             <div>
               <p className="text-xs uppercase tracking-[0.35em] text-[color:var(--muted)]">Puntuación</p>
               <p className="font-display mt-2 text-5xl font-black text-[color:var(--accent)]">
-                {playerSeat ? `${playerSeat.totalScore}/{room.currentQuestion.totalQuestions}` : "--"}
+                {playerSeat ? `${playerSeat.totalScore}/${room.currentQuestion.totalQuestions}` : "--"}
               </p>
             </div>
             <div className="text-right">
@@ -1668,10 +1682,11 @@ export function PlayerRoomClient() {
         />
         <button
           className="font-display mt-auto rounded-[1.3rem] border border-white/15 bg-white/7 px-5 py-3 text-sm font-black uppercase tracking-[0.14em] text-white transition hover:bg-white/12"
+          disabled={replayRequested}
           onClick={playAgain}
           type="button"
         >
-          Jugar otra vez
+          {replayRequested ? "Preparando la próxima partida..." : "Jugar otra vez"}
         </button>
       </section>
     );

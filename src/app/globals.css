@@ -113,7 +113,7 @@ button {
 .glass-panel {
   position: relative;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(26, 57, 29, 0.88), rgba(14, 30, 16, 0.94));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent), var(--panel);
   box-shadow: var(--shadow);
   backdrop-filter: blur(18px);
 }
@@ -517,15 +517,15 @@ button {
 .host-question-copy {
   min-height: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   padding-right: 15rem;
 }
 
 .host-question-prompt {
   min-height: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
+  flex: 1 1 auto;
+  overflow: auto;
 }
 
 .host-answer-grid {
