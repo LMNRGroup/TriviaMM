@@ -107,7 +107,7 @@ const initialFormState: FormState = {
   university: "",
   age: "",
   email: "",
-  newsletterOptIn: false,
+  newsletterOptIn: true,
 };
 
 function formatSeconds(iso: string | null, now: number, decimals = 0) {
