@@ -14,7 +14,7 @@ const bodyFont = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Reto Justas - Mayagüez",
+  title: "Mayagüez Trivia",
   description: "Arena competitiva de trivia con pantalla principal y control móvil.",
 };
 
