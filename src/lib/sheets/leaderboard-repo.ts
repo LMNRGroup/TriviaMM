@@ -191,6 +191,24 @@ export async function getLeaderboardSnapshot(input: { limit?: number; playerIds?
   };
 }
 
+export async function resetBankLeaderboard(bankId: string) {
+  if (!hasSheetsConfig()) throw new Error("Sheets not configured");
+  const sheets = getSheetsClient();
+  await ensureSheetHeaders("leaderboard");
+  const spreadsheetId = getSpreadsheetId("leaderboard");
+  const response = await sheets.spreadsheets.values.get({ spreadsheetId, range: await getSheetRange("leaderboard", "A:M") });
+  const rows = response.data.values ?? [];
+  const ranges: string[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    if ((row[12] || "justas") === bankId && (row[0] || row[1] || row[2])) {
+      ranges.push(await getSheetRange("leaderboard", `A${i + 1}:M${i + 1}`));
+    }
+  }
+  if (ranges.length) await sheets.spreadsheets.values.batchClear({ spreadsheetId, requestBody: { ranges } });
+  return ranges.length;
+}
+
 export async function upsertLeaderboardEntries(inputs: LeaderboardUpsertInput[]) {
   if (!hasSheetsConfig()) {
     return;
