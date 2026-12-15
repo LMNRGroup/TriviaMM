@@ -22,12 +22,8 @@ export default function HomePage() {
   const [now, setNow] = useState(() => Date.now());
   const [currentMatchId, setCurrentMatchId] = useState<string | null>(null);
   const isGameplayActive = Boolean(room && room.phase !== "idle" && room.phase !== "lobby");
-
   useEffect(() => {
-    if (isGameplayActive) {
-      return;
-    }
-
+    if (isGameplayActive) return;
     let cancelled = false;
 
     async function syncRoom() {
@@ -144,7 +140,7 @@ export default function HomePage() {
   if (room && room.phase !== "idle" && room.phase !== "lobby") {
     return (
       <HostStage>
-        <HostRoomClient />
+        <HostRoomClient initialRoom={room} onReturnToLobby={setRoom} />
       </HostStage>
     );
   }

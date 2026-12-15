@@ -235,14 +235,18 @@ function getWinnerNameSizeClass(name: string | null | undefined) {
   return "text-6xl xl:text-[8.4rem]";
 }
 
-export function HostRoomClient() {
-  const [room, setRoom] = useState<PublicRoomState | null>(null);
+export function HostRoomClient({ initialRoom = null, onReturnToLobby }: { initialRoom?: PublicRoomState | null; onReturnToLobby?: (room: PublicRoomState) => void }) {
+  const [room, setRoom] = useState<PublicRoomState | null>(initialRoom);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const syncInFlightRef = useRef(false);
   const lastAcceptedVersionRef = useRef(0);
   const ignoredStaleStateCountRef = useRef(0);
   const currentMatchIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (room && (room.phase === "idle" || room.phase === "lobby")) onReturnToLobby?.(room);
+  }, [room, onReturnToLobby]);
 
   useEffect(() => {
     let cancelled = false;
@@ -675,7 +679,7 @@ export function HostRoomClient() {
 
             <div className="host-gameplay-main absolute inset-x-0">
               <div className="mx-auto h-full w-full max-w-[1700px] px-2 xl:px-4">
-                <section className="relative h-full overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(180deg,rgba(5,10,20,0.78),rgba(7,12,24,0.96))] p-6">
+                <section className="relative h-full overflow-hidden rounded-[2rem] border border-white/10 bg-[color:var(--panel-strong)] p-6">
                   <div className="absolute right-5 top-5 rounded-[1.3rem] border border-white/10 bg-white/7 px-4 py-3 text-right">
                     <p className="text-[11px] uppercase tracking-[0.35em] text-[color:var(--muted)]">
                       {room.phase === "question-read" ? "lectura" : "respuesta"}

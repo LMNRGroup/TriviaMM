@@ -104,7 +104,7 @@ export async function listBanksWithQuestions() {
 export async function saveBankQuestion(id:string, row:string[]) {
   return mutateBanks(async banks=>{
     const bank=banks.find(item=>item.id===id);if(!bank)throw new Error("Bank not found.");
-    if(row.length!==14 || !row[0] || !row[2] || row.slice(3,7).some(value=>!value?.trim()) || !validAnswers(row[7]))throw new Error("Complete the question and all four answers.");
+    if(row.length!==14 || !row[0] || !row[2]?.trim() || row.slice(3,7).some(value=>!value?.trim()) || !/^[ABCD]$/.test(row[7]))throw new Error("Complete the question, all four answers, and select exactly one correct answer.");
     const {sheets,spreadsheetId}=await spreadsheet();
     const range=`'${bank.tab}'!A2:N101`, existing=(await sheets.spreadsheets.values.get({spreadsheetId,range})).data.values??[];
     const index=existing.findIndex(item=>item[0]===row[0]);
