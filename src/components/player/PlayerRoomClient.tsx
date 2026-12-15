@@ -1417,17 +1417,8 @@ export function PlayerRoomClient() {
             <p className="mt-3 text-xs uppercase tracking-[0.2em] text-[color:var(--muted)]">{multiplayerStatusLabel}</p>
           </div>
 
-          <div className="glass-panel rounded-[1.8rem] p-5">
-            <p className="font-display text-sm uppercase tracking-[0.42em] text-[color:var(--accent)]">Cómo jugar</p>
-            <ul className="mt-4 space-y-2 text-sm leading-6 text-[color:var(--muted)]">
-              <li>Primero verás cada pregunta durante unos segundos para leerla con calma.</li>
-              <li>Después aparecen las respuestas y empieza el temporizador para contestar.</li>
-              <li>Cada respuesta correcta suma 1 punto y el tiempo promedio se usa como referencia de velocidad.</li>
-            </ul>
-          </div>
-
           {isPlayer1 ? (
-            <div className="grid gap-3">
+            <div className="order-first grid gap-3">
               <button
                 className="font-display rounded-[1.45rem] bg-[linear-gradient(135deg,var(--accent),#ffd77a)] px-5 py-4 text-base font-black uppercase tracking-[0.14em] text-slate-950 transition hover:-translate-y-0.5 hover:brightness-105 disabled:opacity-40"
                 disabled={!canStartSoloNow || isPending || isStarting}
